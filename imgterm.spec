@@ -4,7 +4,7 @@
 a = Analysis(
     ['imgterm.py'],
     pathex=[],
-    binaries=[],
+    binaries=[('imgterm_native/imgterm_core.dll', 'imgterm_native')],
     datas=[],
     hiddenimports=[],
     hookspath=[],

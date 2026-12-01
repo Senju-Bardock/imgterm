@@ -13,7 +13,7 @@ There are three ways to use `imgterm`. Pick the one that fits you:
 | | Option 1: `pip install` | Option 2: no install | Option 3: copy the file |
 | --- | --- | --- | --- |
 | **Best for** | Using it in many projects, or from the command line | Quick scripts you want to share as one file | No internet, no pip, or no Python at all |
-| **Needs Python** | Yes (3.8+) | Yes (3.8+) | `imgterm.exe`: no. `imgterm.py`: yes |
+| **Needs Python** | Yes (3.9+) | Yes (3.9+) | `imgterm.exe`: no. `imgterm.py`: yes |
 | **Needs internet** | Only once, to install | Every time the script runs | Only once, to download |
 | **Adds the `imgterm` command** | Yes | No | `imgterm.exe` is the command itself |
 
@@ -24,7 +24,7 @@ No matter which option you choose, `imgterm` has **no dependencies**: only the P
 Installs it once, then you can `import imgterm` from any script and use the `imgterm` command in any terminal.
 
 ```bash
-pip install git+https://github.com/Senju-Bardock/imgterm.git
+pip install imgterm
 ```
 
 Use it from Python:
@@ -52,7 +52,7 @@ imgterm --version
 
 With `-` the format is detected from the file's first bytes, so no extension is needed. From Python, `show_image(data)` and `read_image(data)` also accept the bytes of an image. On Windows, when the image arrives through a pipe the terminal cannot be asked whether it supports sixel, so add `--mode sixel` if you want it (kitty, iTerm2 and `blocks` need nothing).
 
-To update it later: `pip install --upgrade git+https://github.com/Senju-Bardock/imgterm.git`
+To update it later: `pip install --upgrade imgterm`. To try the newest, unreleased code: `pip install git+https://github.com/Senju-Bardock/imgterm.git`.
 
 > If `pip` is not found, try `python -m pip ...` (Windows) or `python3 -m pip ...` (Linux/macOS).
 
@@ -168,7 +168,7 @@ Use the same `folder`, `max_width`, `max_height` (and `mode`, if you set it) in 
 
 ## Example
 
-See [`example.py`](example.py) for a runnable demo:
+See [`example.py`](https://github.com/Senju-Bardock/imgterm/blob/main/example.py) for a runnable demo:
 
 ```bash
 python example.py
