@@ -17,7 +17,7 @@ There are three ways to use `imgterm`. Pick the one that fits you:
 | **Needs internet** | Only once, to install | Every time the script runs | Only once, to download |
 | **Adds the `imgterm` command** | Yes | No | `imgterm.exe` is the command itself |
 
-No matter which option you choose, `imgterm` has **no dependencies**: only the Python standard library (the C engine is optional and needs nothing but a C compiler, see below).
+No matter which option you choose, `imgterm` has **no dependencies**: only the Python standard library (the C engine is optional, and comes ready-made inside the pip wheels; see below).
 
 ### Option 1: install with pip (recommended)
 
@@ -108,7 +108,7 @@ To use the C engine with this option, copy the `imgterm_native` folder (it only 
 
 `imgterm` looks for the engine in this order, the first time it needs it:
 
-1. A built library next to `imgterm.py` (`imgterm_native/imgterm_core.so`, `.dll` on Windows, `.dylib` on macOS). `pip install` builds it for you.
+1. A built library next to `imgterm.py` (`imgterm_native/imgterm_core.so`, `.dll` on Windows, `.dylib` on macOS). The `pip` wheels for Windows, Linux and macOS already include it, and when `pip` has to build from the source it compiles it for you.
 2. If there is none but the `.c` file is there and the machine has a C compiler (`cc`, `gcc` or `clang`, or the one in `$CC`), it is compiled **once** (about a second) into a cache folder (`~/.cache/imgterm`, `%LOCALAPPDATA%\imgterm` on Windows) and reused from then on.
 3. Otherwise: pure Python. Nothing breaks, it is only slower.
 
@@ -141,7 +141,7 @@ Measured time to decode + draw (first time, 120x40 terminal, 2 vCPU Linux contai
 
 What is left in the C-engine times is mostly `zlib` (inflating the PNG, deflating the PNG that kitty/iTerm2 receive), which already is C.
 
-**Windows.** `pip install` and `python build_native.py` need a C compiler there (MSVC through "Build Tools for Visual Studio", or MinGW `gcc`). The prebuilt `imgterm.exe` is a frozen copy of the Python code: it only gets the C engine when it is rebuilt with `imgterm_core.dll` included.
+**Windows.** `pip install imgterm` downloads a ready-made wheel that already contains the engine, so no compiler is needed. Only when you build it yourself (`python build_native.py`, or `pip` falling back to the source package on an unusual platform) you need a C compiler on the `PATH`: MinGW `gcc` or `clang` (the Visual Studio compiler `cl` is not used). The prebuilt `imgterm.exe` is a frozen copy of the Python code: it only gets the C engine when it is rebuilt with `imgterm_core.dll` included.
 
 ## Animated GIFs
 

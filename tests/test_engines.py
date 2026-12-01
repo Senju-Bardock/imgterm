@@ -380,5 +380,16 @@ class Independent(Case):
                 self.assertNotIn("38;2", out)  # one color only: no foreground needed
 
 
+# ---------------------------------------------------------------------------
+# Release check (CI sets IMGTERM_REQUIRE_NATIVE=1 when testing the built wheels)
+# ---------------------------------------------------------------------------
+class ShippedEngine(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get("IMGTERM_REQUIRE_NATIVE"), "only when IMGTERM_REQUIRE_NATIVE=1")
+    def test_engine_is_the_one_inside_the_package(self):
+        self.assertIsNotNone(LIB, "no C engine: %s" % imgterm._NATIVE_WHY)
+        # a library built on the fly would sit in the cache folder, not next to imgterm.py
+        self.assertEqual(Path(LIB._name).parent.name, "imgterm_native", LIB._name)
+
+
 if __name__ == "__main__":
     unittest.main()

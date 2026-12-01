@@ -28,7 +28,7 @@ def make_png(w=20, h=10):
 
 
 def run_cli(*args, stdin=b""):
-    done = subprocess.run([sys.executable, str(ROOT / "imgterm.py"), *args], input=stdin,
+    done = subprocess.run([sys.executable, imgterm.__file__, *args], input=stdin,
                           capture_output=True, timeout=60, cwd=str(HERE))
     return done.returncode, done.stdout.decode("utf-8", "replace"), done.stderr.decode("utf-8", "replace")
 
@@ -70,7 +70,7 @@ class TerminalDetectionWithPipe(unittest.TestCase):
                 os.close(w)
                 env = {k: v for k, v in os.environ.items() if k not in ("TERM_PROGRAM", "KITTY_WINDOW_ID")}
                 env.update(TERM="xterm", IMGTERM_CELL="")
-                os.execve(sys.executable, [sys.executable, str(ROOT / "imgterm.py"), "-", "-w", "20"], env)
+                os.execve(sys.executable, [sys.executable, imgterm.__file__, "-", "-w", "20"], env)
             finally:
                 os._exit(1)
         os.close(r)
