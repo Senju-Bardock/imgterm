@@ -1996,7 +1996,7 @@ def render(width, height, rows, max_width=None, max_height=None, mode="auto", ce
     cw, ch = cell or caps["cell"]
 
     box_w, box_h = _pixel_box(max_width, max_height, (cw, ch),
-                                _term_size or shutil.get_terminal_size((80, 24)))
+                                _term_size or _terminal_size())
 
     if mode == "blocks":
         pw, ph = _fit(width, height, box_w, box_h)
@@ -2283,6 +2283,13 @@ def _resolve(path, folder):
     return target, None
 
 
+def _terminal_size():
+    """Terminal size in cells. A terminal that reports 0 columns or rows (a pseudo-terminal that was never
+    resized; Python < 3.11 returns the 0 instead of the fallback) counts as unknown -> 80x24."""
+    cols, rows = shutil.get_terminal_size((80, 24))
+    return os.terminal_size((cols if cols > 0 else 80, rows if rows > 0 else 24))
+
+
 def _make_key(source, max_width, max_height, mode, background, cell):
     caps = _terminal_caps()
     if isinstance(source, Path):
@@ -2293,7 +2300,7 @@ def _make_key(source, max_width, max_height, mode, background, cell):
         ident = ("bytes", len(source), hashlib.sha1(source).hexdigest())
     else:
         ident = (source,)
-    size = tuple(shutil.get_terminal_size((80, 24)))
+    size = tuple(_terminal_size())
     return (ident, max_width, max_height, mode, tuple(background),
             tuple(cell) if cell else None, size, caps["mode"], caps["cell"], _truecolor())
 
@@ -2365,7 +2372,7 @@ def show_image(path, folder=None, max_width=None, max_height=None, mode="auto", 
     try:
         key = _make_key(source, max_width, max_height, mode, background, cell)
         output = _cached_output(key, source, max_width, max_height, mode, background, cell,
-                                tuple(shutil.get_terminal_size((80, 24))))
+                                tuple(_terminal_size()))
         if isinstance(output, _Animation):
             _animate(output, loops, smooth)
             return
@@ -2394,7 +2401,7 @@ def preload(path, folder=None, max_width=None, max_height=None, mode="auto", bac
         # Terminal detection talks to stdin/stdout, so do it here in the caller's
         # thread (never in the background one, which would fight with key input).
         key = _make_key(source, max_width, max_height, mode, background, cell)
-        size = tuple(shutil.get_terminal_size((80, 24)))
+        size = tuple(_terminal_size())
     except Exception:
         return None
 
