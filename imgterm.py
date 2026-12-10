@@ -61,7 +61,7 @@ from functools import lru_cache
 from itertools import accumulate, chain, count, groupby
 from pathlib import Path
 
-__version__ = "1.3.0"
+__version__ = "1.3.1"
 
 __all__ = ["show_image", "preload", "read_image", "read_gif", "read_png", "render", "detect_mode",
            "native_available"]

@@ -212,3 +212,39 @@ jobs:
             esac
           done
       - uses: pypa/gh-action-pypi-publish@release/v1
+
+  # ----------------------------------------------------------------------------------------------
+  # imgterm.exe for people without Python: PyInstaller, with the C engine inside. It is attached to the
+  # GitHub Release of the tag (this job does not touch PyPI).
+  windows-exe:
+    name: imgterm.exe for the Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test]
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      IMGTERM_REQUIRE_NATIVE: "1"
+      CC: gcc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pyinstaller
+      - run: python build_native.py
+      - name: Build the executable
+        run: pyinstaller --onefile --name imgterm --add-binary "imgterm_native/imgterm_core.dll;imgterm_native" imgterm.py
+      - name: It runs, and it uses the C engine
+        shell: bash
+        run: |
+          ./dist/imgterm.exe --version
+          ./dist/imgterm.exe --info | tee info.txt
+          grep -q "native (C)" info.txt
+      - name: Name it after the tag and publish it
+        shell: bash
+        run: cp dist/imgterm.exe "imgterm-${GITHUB_REF_NAME}-windows-x64.exe"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: imgterm-${{ github.ref_name }}-windows-x64.exe
+          generate_release_notes: true
