@@ -1,0 +1,214 @@
+# Builds imgterm for every platform, tests what was built, and publishes it.
+#
+#   * Every push to a pull request / manual run: build + test only (nothing is published).
+#   * Manual run with "publish_to_testpypi" ticked: also uploads to https://test.pypi.org
+#   * Pushing a tag like  v1.3.0 : uploads to the real PyPI (the tag must match the version in imgterm.py).
+#
+# The wheels are named  py3-none-<platform>  : the C engine is a plain shared library loaded with ctypes,
+# so ONE wheel per operating system / CPU works for every Python 3 version.
+name: Build, test and publish
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish_to_testpypi:
+        description: "Upload the built files to TestPyPI"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  # ----------------------------------------------------------------------------------------------
+  sdist:
+    name: Source package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build
+      - run: python -m build --sdist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-sdist
+          path: dist/*.tar.gz
+
+  # ----------------------------------------------------------------------------------------------
+  # Linux: built inside the official PyPA images so the wheel runs on old and new distributions,
+  # then "auditwheel repair" checks it and gives it the portable manylinux / musllinux tag.
+  wheels-linux:
+    name: Wheel ${{ matrix.image }} ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-latest,    image: manylinux_2_28, arch: x86_64}
+          - {runner: ubuntu-24.04-arm, image: manylinux_2_28, arch: aarch64}
+          - {runner: ubuntu-latest,    image: musllinux_1_2,  arch: x86_64}
+          - {runner: ubuntu-24.04-arm, image: musllinux_1_2,  arch: aarch64}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and repair inside the ${{ matrix.image }} image
+        run: |
+          docker run --rm -e IMGTERM_REQUIRE_NATIVE=1 -v "$PWD":/io -w /io \
+            quay.io/pypa/${{ matrix.image }}_${{ matrix.arch }} bash -euxc '
+              /opt/python/cp312-cp312/bin/python -m pip wheel . --no-deps -w /tmp/raw
+              auditwheel show /tmp/raw/*.whl
+              auditwheel repair /tmp/raw/*.whl -w /io/wheelhouse
+            '
+          ls -l wheelhouse
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.image }}-${{ matrix.arch }}
+          path: wheelhouse/*.whl
+
+  # ----------------------------------------------------------------------------------------------
+  # Windows and macOS: built directly on the runner. IMGTERM_REQUIRE_NATIVE makes the build FAIL
+  # (instead of producing a wheel without the engine) if the C compiler is missing or broken.
+  wheels-desktop:
+    name: Wheel ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: windows-latest, name: windows-x64,  cc: gcc, target: "",     host: ""}
+          - {runner: macos-15-intel, name: macos-x86_64, cc: "",  target: "10.13", host: macosx-10.13-x86_64}
+          - {runner: macos-latest,   name: macos-arm64,  cc: "",  target: "11.0",  host: macosx-11.0-arm64}
+    env:
+      IMGTERM_REQUIRE_NATIVE: "1"
+      CC: ${{ matrix.cc }}
+      MACOSX_DEPLOYMENT_TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Which C compiler is going to be used
+        shell: bash
+        run: |
+          if [ -n "$CC" ]; then "$CC" --version; else cc --version; fi
+      - run: python -m pip install build
+      - name: Build the wheel (Windows)
+        if: runner.os == 'Windows'
+        run: python -m build --wheel
+      - name: Build the wheel (macOS)
+        if: runner.os == 'macOS'
+        # The Python from setup-python is "universal2" but the engine is built for this machine only, so the
+        # platform of the wheel is fixed by hand (otherwise the Intel and the Apple silicon wheels would get
+        # the same name and the same, wrong, universal2 tag).
+        env:
+          _PYTHON_HOST_PLATFORM: ${{ matrix.host }}
+        run: python -m build --wheel
+      - name: The wheel has the engine inside and the expected name
+        shell: bash
+        run: |
+          ls -l dist
+          python - <<'PY'
+          import glob, zipfile
+          (wheel,) = glob.glob("dist/*.whl")
+          names = zipfile.ZipFile(wheel).namelist()
+          print(wheel)
+          assert any(n.startswith("imgterm_native/imgterm_core.") and not n.endswith(".c") for n in names), names
+          assert "-py3-none-" in wheel, wheel
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.name }}
+          path: dist/*.whl
+
+  # ----------------------------------------------------------------------------------------------
+  # Install each wheel the way a user would (no source, no compiler involved) and run the test suite
+  # against the INSTALLED package. IMGTERM_REQUIRE_NATIVE=1 makes a test fail if the engine is not the
+  # one shipped inside the wheel.
+  test:
+    name: Test on ${{ matrix.os }} / Python ${{ matrix.python }}
+    needs: [wheels-linux, wheels-desktop]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-latest, macos-15-intel, macos-latest]
+        python: ["3.9", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: wheelhouse
+      - name: Install the wheel that fits this machine
+        shell: bash
+        run: |
+          ls -l wheelhouse
+          python -m pip install --no-index --find-links wheelhouse snj-imgterm
+          imgterm --version
+          imgterm --info
+      - name: Run the tests against the installed package
+        shell: bash
+        env:
+          IMGTERM_REQUIRE_NATIVE: "1"
+        run: |
+          mkdir "$RUNNER_TEMP/check"
+          cp -r tests "$RUNNER_TEMP/check/tests"
+          cd "$RUNNER_TEMP/check"
+          python -c "import imgterm; print('testing', imgterm.__file__)"
+          python -m unittest discover -s tests -v
+
+  # ----------------------------------------------------------------------------------------------
+  publish-testpypi:
+    name: Upload to TestPyPI
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_to_testpypi
+    needs: [sdist, test]
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      id-token: write   # Trusted Publishing: no password or token is stored anywhere
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      - run: ls -l dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          skip-existing: true
+
+  publish-pypi:
+    name: Upload to PyPI
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [sdist, test]
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      - name: The files must belong to the version in the tag
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          ls -l dist
+          for f in dist/*; do
+            case "$f" in
+              dist/snj_imgterm-"$version"-*|dist/snj_imgterm-"$version".tar.gz) ;;
+              *) echo "::error::$f does not match the tag $GITHUB_REF_NAME"; exit 1 ;;
+            esac
+          done
+      - uses: pypa/gh-action-pypi-publish@release/v1

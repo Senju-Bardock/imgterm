@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180" viewBox="0 0 240 180">
+  <rect width="240" height="180" fill="white"/>
+  <g fill="none" stroke="#222" stroke-width="10">
+    <polyline points="10,50 40,10 70,50" stroke-linejoin="miter" />
+    <polyline points="90,50 120,10 150,50" stroke-linejoin="bevel" stroke="#a22"/>
+    <polyline points="170,50 200,10 230,50" stroke-linejoin="round" stroke="#2a2"/>
+    <polyline points="10,90 60,90" stroke-linecap="butt" stroke="#22a"/>
+    <polyline points="80,90 130,90" stroke-linecap="round" stroke="#a2a"/>
+    <polyline points="150,90 200,90" stroke-linecap="square" stroke="#aa2"/>
+    <polyline points="10,120 50,150 10,170" stroke-miterlimit="2" stroke-width="8"/>
+    <path d="M70 120 Q 100 180 130 120 T 190 120" stroke-width="6" stroke-dasharray="10 5" stroke-dashoffset="3" stroke="#08c"/>
+    <circle cx="210" cy="150" r="20" stroke-dasharray="4,4" stroke-width="3"/>
+    <polygon points="140,140 170,140 170,170 140,170" stroke-width="6" stroke="#c60" stroke-linejoin="miter"/>
+  </g>
+</svg>

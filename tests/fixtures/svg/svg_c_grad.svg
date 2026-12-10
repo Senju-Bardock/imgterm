@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="240" height="160" viewBox="0 0 240 160">
+  <defs>
+    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff0066"/><stop offset="0.5" stop-color="#ffcc00"/><stop offset="1" stop-color="#0033ff" stop-opacity="0.5"/></linearGradient>
+    <radialGradient id="rg" cx="50%" cy="50%" r="50%" fx="30%" fy="30%"><stop offset="0%" stop-color="white"/><stop offset="100%" stop-color="#226"/></radialGradient>
+    <linearGradient id="lg2" xlink:href="#lg" gradientUnits="userSpaceOnUse" x1="130" y1="0" x2="230" y2="0" spreadMethod="reflect"/>
+    <style>.big{fill:#336699;stroke:#000;stroke-width:2} #c1{fill:orange}</style>
+  </defs>
+  <rect x="10" y="10" width="100" height="70" fill="url(#lg)"/>
+  <circle cx="60" cy="120" r="35" fill="url(#rg)"/>
+  <rect x="130" y="10" width="100" height="70" fill="url(#lg2)" stroke="url(#lg)" stroke-width="4"/>
+  <rect class="big" x="130" y="90" width="40" height="50"/>
+  <circle id="c1" class="big" cx="205" cy="115" r="22"/>
+  <use xlink:href="#c1" x="-5" y="20" opacity="0.5"/>
+</svg>

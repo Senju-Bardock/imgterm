@@ -1,0 +1,10 @@
+# What goes into the source distribution (sdist). The wheel is described in pyproject.toml.
+include LICENSE README.md
+include build_native.py example.py benchmark.py
+recursive-include example_image *.png
+recursive-include imgterm_native *.c *.py
+recursive-include tests *.py *.json *.z *.png *.jpg *.gif *.webp *.svg
+
+# never ship: the frozen Windows build, or binaries compiled on this machine
+exclude imgterm.exe
+global-exclude *.so *.dll *.dylib *.pyc __pycache__
